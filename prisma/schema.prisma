@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TUTOR
+  STUDENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  name         String
+  passwordHash String
+  role         Role      @default(STUDENT)
+  active       Boolean   @default(true)
+  classId      String?
+  class        Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  attempts     Attempt[]
+  createdAt    DateTime  @default(now())
+}
+
+model Class {
+  id          String       @id @default(cuid())
+  name        String
+  note        String?
+  students    User[]
+  assignments Assignment[]
+  rules       AutoRule[]
+  createdAt   DateTime     @default(now())
+}
+
+model VocabSet {
+  id        String      @id @default(cuid())
+  title     String
+  source    String      @default("MANUAL") // SHEET | FILE | MANUAL
+  sourceUrl String?
+  items     VocabItem[]
+  exercises Exercise[]
+  autoSync  Boolean     @default(true)
+  rules     AutoRule[]
+  syncedAt  DateTime?
+  createdAt DateTime    @default(now())
+}
+
+model VocabItem {
+  id       String   @id @default(cuid())
+  setId    String
+  set      VocabSet @relation(fields: [setId], references: [id], onDelete: Cascade)
+  word     String
+  meaning  String
+  example  String?
+  ipa      String?
+  pos      String?
+  synonyms String?
+  topic    String?
+  lastUsedAt DateTime?
+  createdAt  DateTime @default(now())
+}
+
+model Material {
+  id        String     @id @default(cuid())
+  title     String
+  filename  String
+  text      String
+  exercises Exercise[]
+  createdAt DateTime   @default(now())
+}
+
+model Exercise {
+  id          String       @id @default(cuid())
+  title       String
+  description String?
+  skill       String       @default("VOCAB") // VOCAB | READING | GRAMMAR | WRITING | LISTENING | MIXED
+  passage     String?      // reading passage shown to students
+  vocabSetId  String?
+  vocabSet    VocabSet?    @relation(fields: [vocabSetId], references: [id], onDelete: SetNull)
+  materialId  String?
+  material    Material?    @relation(fields: [materialId], references: [id], onDelete: SetNull)
+  questions   Question[]
+  assignments Assignment[]
+  createdAt   DateTime     @default(now())
+}
+
+model Question {
+  id          String   @id @default(cuid())
+  exerciseId  String
+  exercise    Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  order       Int      @default(0)
+  // MCQ | TFNG | YNNG | FILL | SPELLING | SHORT | WRITING_T1 | WRITING_T2
+  type        String
+  prompt      String
+  options     Json?    // string[] for MCQ
+  answer      Json     // string[] of accepted answers (MCQ: option text)
+  explanation String?
+  points      Float    @default(1)
+  minWords    Int?
+}
+
+model Assignment {
+  id               String    @id @default(cuid())
+  title            String
+  exerciseId       String
+  exercise         Exercise  @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  classId          String?
+  class            Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  openAt           DateTime?
+  dueAt            DateTime?
+  timeLimitMin     Int?
+  maxAttempts      Int       @default(1)
+  shuffleQuestions Boolean   @default(true)
+  shuffleOptions   Boolean   @default(true)
+  requireFullscreen Boolean  @default(false)
+  blockCopyPaste   Boolean   @default(true)
+  maxViolations    Int       @default(5) // auto-submit after N focus losses; 0 = never
+  showAnswers      Boolean   @default(true)
+  attempts         Attempt[]
+  auto             Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+}
+
+model Attempt {
+  id            String           @id @default(cuid())
+  assignmentId  String
+  assignment    Assignment       @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId     String
+  student       User             @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status        String           @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | GRADED
+  startedAt     DateTime         @default(now())
+  deadlineAt    DateTime?
+  submittedAt   DateTime?
+  submitReason  String?          // MANUAL | TIMEOUT | VIOLATIONS
+  questionOrder Json             // question ids
+  optionOrders  Json             // { [questionId]: string[] }
+  answers       Json             @default("{}")
+  score         Float?
+  maxScore      Float?
+  band          Float?           // writing band if any
+  pendingManual Boolean          @default(false)
+  violations    Int              @default(0)
+  suspicion     Int              @default(0) // computed risk score 0-100
+  sessionKey    String
+  ip            String?
+  userAgent     String?
+  results       QuestionResult[]
+  events        AttemptEvent[]
+}
+
+model QuestionResult {
+  id         String   @id @default(cuid())
+  attemptId  String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId String
+  response   String
+  correct    Boolean?
+  points     Float    @default(0)
+  maxPoints  Float
+  gradedBy   String   @default("AUTO") // AUTO | AI | TUTOR | PENDING
+  feedback   Json?
+
+  @@unique([attemptId, questionId])
+}
+
+model AttemptEvent {
+  id        String   @id @default(cuid())
+  attemptId String
+  attempt   Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  type      String
+  detail    String?
+  at        DateTime @default(now())
+
+  @@index([attemptId])
+}
+
+/// Recurring job: sync a vocab sheet, build an exercise from it and assign it.
+model AutoRule {
+  id            String    @id @default(cuid())
+  name          String
+  active        Boolean   @default(true)
+  vocabSetId    String
+  vocabSet      VocabSet  @relation(fields: [vocabSetId], references: [id], onDelete: Cascade)
+  classId       String?
+  class         Class?    @relation(fields: [classId], references: [id], onDelete: SetNull)
+  weekdays      Int[]     // 0 = Sunday … 6 = Saturday
+  wordCount     Int       @default(15)
+  types         String[]
+  freshFirst    Boolean   @default(true) // prefer words never used in an exercise
+  topic         String?
+  dueDays       Int       @default(2)
+  timeLimitMin  Int?
+  maxViolations Int       @default(5)
+  lastRunAt     DateTime?
+  lastResult    String?
+  createdAt     DateTime  @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+/// Essays the tutor graded herself; used as examples so AI grades in her style.
+model GradingSample {
+  id        String   @id @default(cuid())
+  taskType  String   // WRITING_T1 | WRITING_T2
+  prompt    String
+  essay     String
+  tr        Float
+  cc        Float
+  lr        Float
+  gra       Float
+  overall   Float
+  feedback  String   // the tutor's own comments and corrections, as she writes them
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}

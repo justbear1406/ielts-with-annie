@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/* Notebook-and-ink identity: cool paper, deep ink, IELTS-blue accent, marker amber for attention. */
+:root {
+  --paper: #f5f7fb;
+  --surface: #ffffff;
+  --sunken: #eef1f7;
+  --ink: #18213a;
+  --muted: #5b6478;
+  --line: #dde2ec;
+  --accent: #2a55b8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3eafb;
+  --marker: #c9851c;
+  --ok: #1f8a5b;
+  --ok-soft: #dff3ea;
+  --warn: #a86a00;
+  --warn-soft: #fbefd6;
+  --bad: #c03a3a;
+  --bad-soft: #fbe3e3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #10141f;
+    --surface: #171c2a;
+    --sunken: #1d2334;
+    --ink: #e6e9f2;
+    --muted: #9aa3b8;
+    --line: #2a3146;
+    --accent: #7c9cf0;
+    --accent-ink: #0e1426;
+    --accent-soft: #212c4a;
+    --marker: #e3a948;
+    --ok: #4cc28e;
+    --ok-soft: #173327;
+    --warn: #e3a948;
+    --warn-soft: #3a2d14;
+    --bad: #ef7b7b;
+    --bad-soft: #3d1d1f;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-marker: var(--marker);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), system-ui, sans-serif;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 { font-family: var(--font-display), system-ui, sans-serif; text-wrap: balance; letter-spacing: -0.01em; }
+
+@layer components {
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+    padding: .5rem .9rem; border-radius: 8px; font-weight: 600; font-size: .875rem;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    transition: background .15s, border-color .15s; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: var(--sunken); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn-primary:hover { background: color-mix(in oklab, var(--accent) 88%, black); }
+  .btn-danger { color: var(--bad); }
+  .btn-sm { padding: .3rem .6rem; font-size: .8rem; }
+  .input, .select, .textarea {
+    width: 100%; padding: .5rem .7rem; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font-size: .9rem;
+  }
+  .input:focus, .select:focus, .textarea:focus, .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .label { display: block; font-size: .8rem; font-weight: 600; color: var(--muted); margin-bottom: .3rem; }
+  .eyebrow { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .tbl { width: 100%; border-collapse: collapse; font-size: .875rem; font-variant-numeric: tabular-nums; }
+  .tbl th { text-align: left; font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 700; padding: .6rem .75rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+  .pill-ok { background: var(--ok-soft); color: var(--ok); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-bad { background: var(--bad-soft); color: var(--bad); }
+  .pill-info { background: var(--accent-soft); color: var(--accent); }
+  .pill-mute { background: var(--sunken); color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
